@@ -52,6 +52,14 @@
         gap: .75rem;
         margin: 1rem 0 0;
     }
+    .product-list-filters {
+        flex: 1 1 560px;
+    }
+    .product-list-filters select {
+        flex: 1 1 130px;
+        width: auto;
+        min-width: 130px;
+    }
     .product-image-preview-detail {
         min-width: 0;
         padding: .75rem;
@@ -104,21 +112,53 @@
     <div class="card-body">
         <form method="get" class="row g-2 align-items-center">
             <input type="hidden" name="stock" value="{{ stock_filter }}">
+            <input type="hidden" name="category" value="{{ category_filter }}">
+            <input type="hidden" name="brand" value="{{ brand_filter }}">
+            <input type="hidden" name="formato" value="{{ formato_filter }}">
+            <input type="hidden" name="acabado" value="{{ acabado_filter }}">
             <div class="col-12 col-md-8">
                 <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Buscar por producto, categoria, marca o color">
             </div>
             <div class="col-12 col-md-4 d-flex gap-2">
                 <button type="submit" class="btn btn-dark w-100"><i class="fas fa-magnifying-glass me-1"></i> Buscar</button>
-                <a href="{% url 'productos:export_excel' %}?q={{ search_query|urlencode }}&stock={{ stock_filter }}" class="btn btn-success" title="Exportar Excel"><i class="fas fa-file-excel"></i></a>
+                <a href="{% url 'productos:export_excel' %}?q={{ search_query|urlencode }}&stock={{ stock_filter }}&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}" class="btn btn-success" title="Exportar Excel"><i class="fas fa-file-excel"></i></a>
             </div>
         </form>
-        <div class="d-flex gap-2 mt-2">
-            <a href="?{% if search_query %}q={{ search_query|urlencode }}&{% endif %}stock=todos"
+        <div class="d-flex gap-2 mt-2 flex-wrap align-items-center">
+            <a href="?{% if search_query %}q={{ search_query|urlencode }}&{% endif %}stock=todos&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}"
                class="btn btn-sm {% if stock_filter == 'todos' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Todos</a>
-            <a href="?{% if search_query %}q={{ search_query|urlencode }}&{% endif %}stock=con_stock"
+            <a href="?{% if search_query %}q={{ search_query|urlencode }}&{% endif %}stock=con_stock&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}"
                class="btn btn-sm {% if stock_filter == 'con_stock' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Con stock</a>
-            <a href="?{% if search_query %}q={{ search_query|urlencode }}&{% endif %}stock=sin_stock"
+            <a href="?{% if search_query %}q={{ search_query|urlencode }}&{% endif %}stock=sin_stock&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}"
                class="btn btn-sm {% if stock_filter == 'sin_stock' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Sin stock</a>
+            <form method="get" class="product-list-filters d-flex gap-2 flex-wrap align-items-center">
+                <input type="hidden" name="q" value="{{ search_query }}">
+                <input type="hidden" name="stock" value="{{ stock_filter }}">
+                <select name="category" class="form-select form-select-sm" aria-label="Filtrar por categoría" onchange="this.form.submit()">
+                    <option value="">Todas las categorías</option>
+                    {% for category in categories %}
+                    <option value="{{ category.pk }}" {% if category_filter == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="brand" class="form-select form-select-sm" aria-label="Filtrar por marca" onchange="this.form.submit()">
+                    <option value="">Todas las marcas</option>
+                    {% for brand in brands %}
+                    <option value="{{ brand.pk }}" {% if brand_filter == brand.pk|stringformat:'s' %}selected{% endif %}>{{ brand.name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="formato" class="form-select form-select-sm" aria-label="Filtrar por formato" onchange="this.form.submit()">
+                    <option value="">Todos los formatos</option>
+                    {% for formato in formatos %}
+                    <option value="{{ formato.pk }}" {% if formato_filter == formato.pk|stringformat:'s' %}selected{% endif %}>{{ formato.name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="acabado" class="form-select form-select-sm" aria-label="Filtrar por acabado" onchange="this.form.submit()">
+                    <option value="">Todos los acabados</option>
+                    {% for acabado in acabados %}
+                    <option value="{{ acabado.pk }}" {% if acabado_filter == acabado.pk|stringformat:'s' %}selected{% endif %}>{{ acabado.name }}</option>
+                    {% endfor %}
+                </select>
+            </form>
         </div>
     </div>
 </div>
@@ -128,7 +168,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th></th>
+                    <th>#</th>
                     <th>Código</th>
                     <th>Nombre</th>
                     <th>Categoria</th>
@@ -145,7 +185,8 @@
                     <th class="text-end">Precio</th>
                     {% endif %}
                     <th class="text-end">Reservado</th>
-                    <th class="text-end">Stock disponible</th>
+                    <th class="text-end">Stock <br>disponible</th>
+                    <th class="text-end">Días <br>s/m</th>
                     {% if user.is_admin %}
                     <th class="text-end">Acciones</th>
                     {% endif %}
@@ -207,6 +248,13 @@
                             {% if product.metros_cuadrados_por_caja %}{{ product.available_stock_en_cajas }} cajas{% else %}—{% endif %}
                         </div>
                     </td>
+                    <td class="text-end">
+                        {% if product.last_movement_at %}
+                            {{ product.days_without_movement }}
+                        {% else %}
+                            <span class="text-muted">Sin movimientos</span>
+                        {% endif %}
+                    </td>
                     {% if user.is_admin %}
                     <td class="text-end">
                         <a href="{% url 'productos:update' product.pk %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-pen"></i></a>
@@ -216,7 +264,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="{% if user.is_admin %}15{% else %}13{% endif %}" class="text-center py-4 text-muted">No hay productos registrados.</td>
+                    <td colspan="{% if user.is_admin %}14{% else %}12{% endif %}" class="text-center py-4 text-muted">No hay productos registrados.</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -228,8 +276,8 @@
 <nav class="mt-3" aria-label="Paginacion de productos">
     <ul class="pagination justify-content-center mb-0">
         {% if page_obj.has_previous %}
-            <li class="page-item"><a class="page-link" href="?page=1{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Primera</a></li>
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Anterior</a></li>
+            <li class="page-item"><a class="page-link" href="?page=1{% if search_query %}&q={{ search_query|urlencode }}{% endif %}&stock={{ stock_filter }}&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}">Primera</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}&stock={{ stock_filter }}&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}">Anterior</a></li>
         {% else %}
             <li class="page-item disabled"><span class="page-link">Primera</span></li>
             <li class="page-item disabled"><span class="page-link">Anterior</span></li>
@@ -238,8 +286,8 @@
         <li class="page-item active"><span class="page-link">Pagina {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span></li>
 
         {% if page_obj.has_next %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Siguiente</a></li>
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Ultima</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}&stock={{ stock_filter }}&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}">Siguiente</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}&stock={{ stock_filter }}&category={{ category_filter }}&brand={{ brand_filter }}&formato={{ formato_filter }}&acabado={{ acabado_filter }}">Ultima</a></li>
         {% else %}
             <li class="page-item disabled"><span class="page-link">Siguiente</span></li>
             <li class="page-item disabled"><span class="page-link">Ultima</span></li>
